@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Full Picture — Evidence Packet Builder</title>
+<style>
+  :root{
+    --paper:#EDEFF2;
+    --paper-deep:#E2E5E9;
+    --tab-off:#DCD6C8;
+    --tab-on:#F7F5F0;
+    --ink:#1F2A37;
+    --ink-soft:#5B6672;
+    --ink-faint:#8B93A0;
+    --accent:#3F6659;
+    --accent-dark:#2E4B41;
+    --accent-soft:#DCE6E2;
+    --flag:#B65C43;
+    --flag-soft:#F3E3DE;
+    --line:#C9C4B8;
+    --white:#FFFFFF;
+    --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(31,42,55,0.035) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:var(--font-body);
+    line-height:1.5;
+    padding:32px 16px 80px;
+  }
+
+  a{color:var(--accent-dark);}
+
+  .wrap{
+    max-width:880px;
+    margin:0 auto;
+  }
+
+  header.top{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:28px;
+    flex-wrap:wrap;
+  }
+
+  header.top .brand{
+    font-family:var(--font-display);
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+  }
+  header.top .brand span{
+    color:var(--accent);
+  }
+  header.top .tagline{
+    font-size:13px;
+    color:var(--ink-soft);
+    max-width:380px;
+  }
+
+  .privacy-note{
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    background:var(--accent-soft);
+    border:1px solid rgba(63,102,89,0.25);
+    border-radius:4px;
+    padding:12px 14px;
+    font-size:13px;
+    color:var(--accent-dark);
+    margin-bottom:28px;
+  }
+  .privacy-note b{font-weight:700;}
+
+  .case{
+    display:grid;
+    grid-template-columns:190px 1fr;
+    gap:0;
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:6px;
+    overflow:hidden;
+    box-shadow:0 1px 0 rgba(31,42,55,0.04), 0 8px 24px -18px rgba(31,42,55,0.4);
+  }
+
+  /* mode select */
+  .mode-select{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    padding:36px 32px;
+    grid-column:1 / -1;
+  }
+  .mode-card{
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:22px;
+    text-align:left;
+    background:var(--paper);
+    cursor:pointer;
+    font-family:var(--font-body);
+  }
+  .mode-card h3{font-family:var(--font-display); font-size:18px; margin:0 0 8px; color:var(--ink);}
+  .mode-card p{font-size:13px; color:var(--ink-soft); margin:0;}
+  .mode-card:hover{border-color:var(--accent); background:var(--accent-soft);}
+  .mode-card:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  nav.tabs{
+    background:var(--tab-off);
+    border-right:1px solid var(--line);
+    padding:18px 0;
+  }
+  nav.tabs button{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    width:100%;
+    text-align:left;
+    background:none;
+    border:none;
+    font-family:var(--font-body);
+    font-size:13px;
+    color:var(--ink-soft);
+    padding:12px 16px;
+    cursor:pointer;
+    border-left:3px solid transparent;
+    transition:background .15s ease, color .15s ease;
+  }
+  nav.tabs button .num{
+    font-family:var(--font-mono);
+    font-size:11px;
+    width:18px;
+    color:var(--ink-faint);
+  }
+  nav.tabs button.active{
+    background:var(--tab-on);
+    color:var(--ink);
+    font-weight:700;
+    border-left:3px solid var(--accent);
+  }
+  nav.tabs button.active .num{color:var(--accent-dark);}
+  nav.tabs button.done .num::after{content:" \2713";}
+  nav.tabs button:hover:not(.active){background:rgba(255,255,255,0.4);}
+  nav.tabs button:focus-visible{outline:2px solid var(--accent); outline-offset:-2px;}
+
+  main.panel{
+    padding:28px 32px 24px;
+    min-height:420px;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .step-title{
+    font-family:var(--font-display);
+    font-size:21px;
+    margin:0 0 4px;
+  }
+  .step-sub{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin:0 0 22px;
+  }
+
+  .field{margin-bottom:18px;}
+  .field label.q{
+    display:block;
+    font-size:13px;
+    font-weight:700;
+    margin-bottom:6px;
+    color:var(--ink);
+  }
+  .field label.q .req{color:var(--flag); margin-left:2px;}
+  .field .hint{
+    font-size:12px;
+    color:var(--ink-faint);
+    margin:-2px 0 8px;
+  }
+  input[type=text], input[type=datetime-local], textarea, select{
+    width:100%;
+    font-family:var(--font-body);
+    font-size:14px;
+    padding:9px 11px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  input[type=text]:focus, input[type=datetime-local]:focus, textarea:focus, select:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+    background:var(--white);
+  }
+  textarea{min-height:72px; resize:vertical;}
+
+  .choice-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(190px,1fr));
+    gap:8px;
+  }
+  .choice{
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:9px 10px;
+    font-size:13px;
+    background:var(--paper);
+    cursor:pointer;
+  }
+  .choice input{margin-top:2px;}
+  .choice:has(input:checked){
+    background:var(--accent-soft);
+    border-color:var(--accent);
+  }
+
+  .yn{display:flex; gap:8px; margin-bottom:8px;}
+  .yn button{
+    flex:0 0 auto;
+    padding:7px 16px;
+    font-size:13px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    border-radius:4px;
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  .yn button.selected{
+    background:var(--accent);
+    color:var(--white);
+    border-color:var(--accent-dark);
+    font-weight:700;
+  }
+  .yn button:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  .followup{display:none;}
+  .followup.show{display:block; margin-top:8px;}
+
+  .nav-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:auto;
+    padding-top:20px;
+    border-top:1px solid var(--line);
+  }
+  .btn{
+    font-family:var(--font-body);
+    font-size:13px;
+    font-weight:700;
+    padding:10px 18px;
+    border-radius:4px;
+    border:1px solid var(--accent-dark);
+    background:var(--accent);
+    color:var(--white);
+    cursor:pointer;
+  }
+  .btn.ghost{
+    background:none;
+    color:var(--ink-soft);
+    border-color:var(--line);
+    font-weight:400;
+  }
+  .btn.small{padding:6px 12px; font-size:12px;}
+  .btn:disabled{opacity:0.4; cursor:not-allowed;}
+  .btn:focus-visible{outline:2px solid var(--accent-dark); outline-offset:2px;}
+
+  /* review / output */
+  .packet{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:4px;
+    position:relative;
+    padding:26px 24px 20px;
+    margin-top:6px;
+  }
+  .packet::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height:0;
+    border-top:2px dashed var(--line);
+  }
+  .packet .refstamp{
+    position:absolute;
+    top:14px; right:18px;
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--flag);
+    border:1px solid var(--flag);
+    padding:3px 8px;
+    border-radius:3px;
+    transform:rotate(3deg);
+    letter-spacing:0.03em;
+  }
+  .packet pre{
+    font-family:var(--font-mono);
+    font-size:12.5px;
+    line-height:1.6;
+    white-space:pre-wrap;
+    word-wrap:break-word;
+    margin:0;
+    color:var(--ink);
+  }
+  .output-actions{
+    display:flex;
+    gap:10px;
+    margin-top:16px;
+    flex-wrap:wrap;
+  }
+  .copied-msg{
+    font-size:12px;
+    color:var(--accent-dark);
+    align-self:center;
+    opacity:0;
+    transition:opacity .2s ease;
+  }
+  .copied-msg.show{opacity:1;}
+
+  footer.foot{
+    text-align:center;
+    font-size:12px;
+    color:var(--ink-faint);
+    margin-top:26px;
+  }
+
+  @media (max-width: 640px){
+    .case{grid-template-columns:1fr;}
+    .mode-select{grid-template-columns:1fr;}
+    nav.tabs{
+      display:flex;
+      overflow-x:auto;
+      border-right:none;
+      border-bottom:1px solid var(--line);
+      padding:8px;
+    }
+    nav.tabs button{
+      flex:0 0 auto;
+      border-left:none;
+      border-bottom:3px solid transparent;
+      padding:8px 12px;
+      white-space:nowrap;
+    }
+    nav.tabs button.active{border-left:none; border-bottom:3px solid var(--accent);}
+    main.panel{padding:22px 18px 18px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="brand">Full <span>Picture</span></div>
+      <div class="tagline" id="tagline">A report only shows one moment. This builds the packet that shows what you actually saw.</div>
+    </div>
+    <button class="btn ghost small" id="changeModeBtn" style="display:none;">&larr; Change type</button>
+  </header>
+
+  <div class="privacy-note">
+    <span>&#128274;</span>
+    <div><b>Nothing you type leaves this page.</b> There's no server and nothing is saved when you close the tab — only include what you're comfortable writing down. When you're done, copy or download the packet and attach it wherever you file your report or appeal.</div>
+  </div>
+
+  <div class="case" id="case"></div>
+
+  <footer class="foot">Built for closing the context gap between reporting a post and someone understanding why it matters.</footer>
+</div>
+
+<script>
+let mode = null; // 'report' | 'appeal'
+let current = 0;
+
+const state = {
+  // report flow
+  platform:"", link:"", when:"",
+  target:"", targetDetail:"",
+  types:[], describe:"",
+  before:null, beforeDetail:"",
+  others:null, othersDetail:"",
+  cultural:"",
+  screenshot:null, relatedLinks:"", moreAccounts:"",
+  // appeal flow
+  aPlatform:"", aOriginalLink:"", aReportedWhen:"", aRefNumber:"",
+  aDecision:"", aDecisionDetail:"",
+  aReasons:[], aReasonDetail:"",
+  aNewContext:"", aNewEvidence:"",
+  aContinued:null, aContinuedDetail:"",
+  aOthersReporting:null, aOthersDetail:""
+};
+
+const REPORT_STEPS = [
+  {key:"incident", label:"What happened"},
+  {key:"target", label:"Who it targeted"},
+  {key:"content", label:"What kind of content"},
+  {key:"pattern", label:"Pattern & coordination"},
+  {key:"context", label:"Context a moderator might miss"},
+  {key:"evidence", label:"Evidence you have"},
+  {key:"review", label:"Review & generate"}
+];
+
+const APPEAL_STEPS = [
+  {key:"aincident", label:"Original report"},
+  {key:"adecision", label:"What you were told"},
+  {key:"areason", label:"Why you're appealing"},
+  {key:"acontext", label:"Context that was missing"},
+  {key:"apattern", label:"What's happened since"},
+  {key:"areview", label:"Review & generate"}
+];
+
+function currentSteps(){ return mode === "report" ? REPORT_STEPS : APPEAL_STEPS; }
+
+function renderRoot(){
+  const caseEl = document.getElementById("case");
+  const changeBtn = document.getElementById("changeModeBtn");
+  const tagline = document.getElementById("tagline");
+
+  if(mode === null){
+    changeBtn.style.display = "none";
+    tagline.textContent = "A report only shows one moment, and an appeal needs the moment it missed. Build the packet that carries it.";
+    caseEl.innerHTML = `
+      <div class="mode-select">
+        <button class="mode-card" id="pickReport" type="button">
+          <h3>Report new content</h3>
+          <p>Build an evidence packet for something you're reporting for the first time — the post, who it targeted, and the context a moderator would need.</p>
+        </button>
+        <button class="mode-card" id="pickAppeal" type="button">
+          <h3>Appeal a decision</h3>
+          <p>Build a packet explaining why a decision you already received should be reconsidered, and what context was missing the first time.</p>
+        </button>
+      </div>
+    `;
+    document.getElementById("pickReport").addEventListener("click", ()=>{ mode="report"; current=0; renderRoot(); });
+    document.getElementById("pickAppeal").addEventListener("click", ()=>{ mode="appeal"; current=0; renderRoot(); });
+    return;
+  }
+
+  changeBtn.style.display = "inline-block";
+  tagline.textContent = mode === "report"
+    ? "A report only shows one moment. This builds the packet that shows what you actually saw."
+    : "A decision only shows what was in front of it. This builds the packet that shows what was missing.";
+  caseEl.innerHTML = `<nav class="tabs" id="tabs"></nav><main class="panel" id="panel"></main>`;
+  render();
+}
+
+function renderTabs(){
+  const nav = document.getElementById("tabs");
+  const stepsArr = currentSteps();
+  nav.innerHTML = "";
+  stepsArr.forEach((s,i)=>{
+    const b = document.createElement("button");
+    b.className = (i===current?"active ":"") + (i<current?"done":"");
+    b.innerHTML = `<span class="num">${String(i+1).padStart(2,"0")}</span>${s.label}`;
+    b.addEventListener("click", ()=>{ current = i; render(); });
+    nav.appendChild(b);
+  });
+}
+
+function yn(name, currentVal, followupHtml){
+  return `
+  <div class="yn" data-yn="${name}">
+    <button type="button" data-val="yes" class="${currentVal===true?'selected':''}">Yes</button>
+    <button type="button" data-val="no" class="${currentVal===false?'selected':''}">No</button>
+  </div>
+  <div class="followup ${currentVal===true?'show':''}" data-followup="${name}">${followupHtml}</div>
+  `;
+}
+
+function wireYn(name, onYes){
+  document.querySelectorAll(`[data-yn="${name}"] button`).forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const val = btn.dataset.val === "yes";
+      onYes(val);
+      render();
+    });
+  });
+}
+
+function panelShell(title, sub, bodyHtml){
+  const isLast = current === currentSteps().length - 1;
+  return `
+    <h2 class="step-title">${title}</h2>
+    <p class="step-sub">${sub}</p>
+    ${bodyHtml}
+    <div class="nav-row">
+      <button class="btn ghost" id="prevBtn" ${current===0?"disabled":""}>&larr; Back</button>
+      <button class="btn" id="nextBtn">${isLast?"Done":"Continue \u2192"}</button>
+    </div>
+  `;
+}
+
+function render(){
+  renderTabs();
+  const panel = document.getElementById("panel");
+  const key = currentSteps()[current].key;
+
+  const PLATFORMS = ["Meta / Facebook / Instagram","YouTube","TikTok","X","Reddit","Discord","Telegram","WhatsApp","Other"];
+
+  if(key==="incident"){
+    panel.innerHTML = panelShell(
+      "What happened",
+      "Start with the basics — where you saw it and when.",
+      `
+      <div class="field">
+        <label class="q">Platform<span class="req">*</span></label>
+        <select id="platform">
+          <option value="">Select a platform</option>
+          ${PLATFORMS.map(p=>`<option ${state.platform===p?"selected":""}>${p}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field">
+        <label class="q">Link, or a description of where to find it</label>
+        <div class="hint">Paste the URL if you have it. If not, describe it — the account name, the group, or where you saw it.</div>
+        <input type="text" id="link" value="${state.link}" placeholder="e.g. link, or 'reply under @account's post about...'">
+      </div>
+      <div class="field">
+        <label class="q">When you saw it</label>
+        <input type="datetime-local" id="when" value="${state.when}">
+      </div>
+      `
+    );
+    document.getElementById("platform").addEventListener("change",e=>state.platform=e.target.value);
+    document.getElementById("link").addEventListener("input",e=>state.link=e.target.value);
+    document.getElementById("when").addEventListener("input",e=>state.when=e.target.value);
+  }
+
+  if(key==="target"){
+    panel.innerHTML = panelShell(
+      "Who it targeted",
+      "This helps a reviewer understand who was affected, without needing anyone's real identity.",
+      `
+      <div class="field">
+        <label class="q">Who was targeted?</label>
+        <div class="choice-grid">
+          ${["Me","Someone I know","A public figure","A community / group of people","Not sure"].map(o=>`
+            <label class="choice"><input type="radio" name="target" value="${o}" ${state.target===o?"checked":""}> ${o}</label>
+          `).join("")}
+        </div>
+      </div>
+      <div class="field">
+        <label class="q">Anything more you want to note about the target</label>
+        <div class="hint">Optional. E.g. "targets Muslim women specifically" or "part of a wave of similar comments on refugee-related posts."</div>
+        <textarea id="targetDetail" placeholder="Optional detail">${state.targetDetail}</textarea>
+      </div>
+      `
+    );
+    document.querySelectorAll('input[name="target"]').forEach(r=>r.addEventListener("change",e=>state.target=e.target.value));
+    document.getElementById("targetDetail").addEventListener("input",e=>state.targetDetail=e.target.value);
+  }
+
+  if(key==="content"){
+    const opts = ["Explicit slur or hateful statement","Coded language / dog whistle","Meme or image with text","Altered photo or AI-generated image","Video","Symbol", "Coordinated reply pile-on","Other"];
+    panel.innerHTML = panelShell(
+      "What kind of content",
+      "A keyword filter often only catches the first item on this list. Check everything that applies.",
+      `
+      <div class="field">
+        <label class="q">Content type<span class="req">*</span></label>
+        <div class="choice-grid">
+          ${opts.map(o=>`
+            <label class="choice"><input type="checkbox" value="${o}" ${state.types.includes(o)?"checked":""}> ${o}</label>
+          `).join("")}
+        </div>
+      </div>
+      <div class="field">
+        <label class="q">Describe what it says or shows</label>
+        <div class="hint">Plain description — this matters most for memes, images, or coded language where the meaning isn't in the words alone.</div>
+        <textarea id="describe" placeholder="e.g. 'Image of a mosque with a caption implying...'">${state.describe}</textarea>
+      </div>
+      `
+    );
+    panel.querySelectorAll('.choice input[type=checkbox]').forEach(cb=>{
+      cb.addEventListener("change",()=>{
+        state.types = Array.from(panel.querySelectorAll('.choice input[type=checkbox]:checked')).map(c=>c.value);
+      });
+    });
+    document.getElementById("describe").addEventListener("input",e=>state.describe=e.target.value);
+  }
+
+  if(key==="pattern"){
+    panel.innerHTML = panelShell(
+      "Pattern & coordination",
+      "A single report often looks like one moment. This is where you tell the reviewer it's part of something bigger — if it is.",
+      `
+      <div class="field">
+        <label class="q">Has this account posted similar things before?</label>
+        ${yn("before", state.before, `<textarea id="beforeDetail" placeholder="What have you noticed before?">${state.beforeDetail}</textarea>`)}
+      </div>
+      <div class="field">
+        <label class="q">Are other accounts posting the same or similar content?</label>
+        ${yn("others", state.others, `<textarea id="othersDetail" placeholder="How many, and what makes it look coordinated?">${state.othersDetail}</textarea>`)}
+      </div>
+      `
+    );
+    wireYn("before", v=>state.before=v);
+    wireYn("others", v=>state.others=v);
+    const bd = document.getElementById("beforeDetail");
+    if(bd) bd.addEventListener("input", e=>state.beforeDetail=e.target.value);
+    const od = document.getElementById("othersDetail");
+    if(od) od.addEventListener("input", e=>state.othersDetail=e.target.value);
+  }
+
+  if(key==="context"){
+    panel.innerHTML = panelShell(
+      "Context a moderator might miss",
+      "If a reviewer unfamiliar with this specific reference, language, or symbol looked at this alone, what would they need to know?",
+      `
+      <div class="field">
+        <label class="q">Explain the reference, if there is one</label>
+        <div class="hint">E.g. a local phrase, a symbol's meaning, a recent event it's referencing, or why something innocuous-looking is actually hateful in context.</div>
+        <textarea id="cultural" placeholder="Optional, but often the most important field">${state.cultural}</textarea>
+      </div>
+      `
+    );
+    document.getElementById("cultural").addEventListener("input",e=>state.cultural=e.target.value);
+  }
+
+  if(key==="evidence"){
+    panel.innerHTML = panelShell(
+      "Evidence you have",
+      "What you can point to, beyond this one post.",
+      `
+      <div class="field">
+        <label class="q">Do you have a screenshot saved?</label>
+        ${yn("screenshot", state.screenshot, "")}
+      </div>
+      <div class="field">
+        <label class="q">Links to related posts or replies</label>
+        <textarea id="relatedLinks" placeholder="One per line, if you have them">${state.relatedLinks}</textarea>
+      </div>
+      <div class="field">
+        <label class="q">Other accounts involved</label>
+        <textarea id="moreAccounts" placeholder="Usernames, if relevant">${state.moreAccounts}</textarea>
+      </div>
+      `
+    );
+    wireYn("screenshot", v=>state.screenshot=v);
+    document.getElementById("relatedLinks").addEventListener("input",e=>state.relatedLinks=e.target.value);
+    document.getElementById("moreAccounts").addEventListener("input",e=>state.moreAccounts=e.target.value);
+  }
+
+  if(key==="review"){
+    renderReview("Your evidence packet", "Copy this into your report, or download it and attach it. It's built to survive the handover a single link doesn't.");
+    return;
+  }
+
+  // ---- appeal flow ----
+
+  if(key==="aincident"){
+    panel.innerHTML = panelShell(
+      "Your original report",
+      "Start with what you originally reported.",
+      `
+      <div class="field">
+        <label class="q">Platform<span class="req">*</span></label>
+        <select id="aPlatform">
+          <option value="">Select a platform</option>
+          ${PLATFORMS.map(p=>`<option ${state.aPlatform===p?"selected":""}>${p}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field">
+        <label class="q">Link to the original post, or your original report</label>
+        <input type="text" id="aOriginalLink" value="${state.aOriginalLink}" placeholder="Link, or a description of what you reported">
+      </div>
+      <div class="field">
+        <label class="q">When you originally reported it</label>
+        <input type="datetime-local" id="aReportedWhen" value="${state.aReportedWhen}">
+      </div>
+      <div class="field">
+        <label class="q">Reference number from the platform, if you were given one</label>
+        <input type="text" id="aRefNumber" value="${state.aRefNumber}" placeholder="Optional">
+      </div>
+      `
+    );
+    document.getElementById("aPlatform").addEventListener("change",e=>state.aPlatform=e.target.value);
+    document.getElementById("aOriginalLink").addEventListener("input",e=>state.aOriginalLink=e.target.value);
+    document.getElementById("aReportedWhen").addEventListener("input",e=>state.aReportedWhen=e.target.value);
+    document.getElementById("aRefNumber").addEventListener("input",e=>state.aRefNumber=e.target.value);
+  }
+
+  if(key==="adecision"){
+    const outcomes = ["No violation found","Content removed, account unaffected","No response received","Other"];
+    panel.innerHTML = panelShell(
+      "What you were told",
+      "What did the platform decide, and what reason did they give?",
+      `
+      <div class="field">
+        <label class="q">Outcome</label>
+        <div class="choice-grid">
+          ${outcomes.map(o=>`
+            <label class="choice"><input type="radio" name="aDecision" value="${o}" ${state.aDecision===o?"checked":""}> ${o}</label>
+          `).join("")}
+        </div>
+      </div>
+      <div class="field">
+        <label class="q">Reason given, if any</label>
+        <textarea id="aDecisionDetail" placeholder="Paste or paraphrase what they told you">${state.aDecisionDetail}</textarea>
+      </div>
+      `
+    );
+    document.querySelectorAll('input[name="aDecision"]').forEach(r=>r.addEventListener("change",e=>state.aDecision=e.target.value));
+    document.getElementById("aDecisionDetail").addEventListener("input",e=>state.aDecisionDetail=e.target.value);
+  }
+
+  if(key==="areason"){
+    const reasons = ["Context wasn't considered","Policy was misapplied","This is part of a larger pattern","New evidence has emerged","Other"];
+    panel.innerHTML = panelShell(
+      "Why you're appealing",
+      "What do you think the original decision got wrong?",
+      `
+      <div class="field">
+        <label class="q">Grounds for appeal<span class="req">*</span></label>
+        <div class="choice-grid">
+          ${reasons.map(o=>`
+            <label class="choice"><input type="checkbox" value="${o}" ${state.aReasons.includes(o)?"checked":""}> ${o}</label>
+          `).join("")}
+        </div>
+      </div>
+      <div class="field">
+        <label class="q">Explain</label>
+        <textarea id="aReasonDetail" placeholder="Say plainly why the decision should be reconsidered">${state.aReasonDetail}</textarea>
+      </div>
+      `
+    );
+    panel.querySelectorAll('.choice input[type=checkbox]').forEach(cb=>{
+      cb.addEventListener("change",()=>{
+        state.aReasons = Array.from(panel.querySelectorAll('.choice input[type=checkbox]:checked')).map(c=>c.value);
+      });
+    });
+    document.getElementById("aReasonDetail").addEventListener("input",e=>state.aReasonDetail=e.target.value);
+  }
+
+  if(key==="acontext"){
+    panel.innerHTML = panelShell(
+      "Context that was missing",
+      "This is usually the most important part of an appeal — what did the original report miss?",
+      `
+      <div class="field">
+        <label class="q">What context or evidence wasn't in your original report?</label>
+        <div class="hint">E.g. a cultural reference, prior history with this account, or the wider pattern it's part of.</div>
+        <textarea id="aNewContext" placeholder="Explain what was missing">${state.aNewContext}</textarea>
+      </div>
+      <div class="field">
+        <label class="q">Related posts or new evidence</label>
+        <textarea id="aNewEvidence" placeholder="One per line, if you have them">${state.aNewEvidence}</textarea>
+      </div>
+      `
+    );
+    document.getElementById("aNewContext").addEventListener("input",e=>state.aNewContext=e.target.value);
+    document.getElementById("aNewEvidence").addEventListener("input",e=>state.aNewEvidence=e.target.value);
+  }
+
+  if(key==="apattern"){
+    panel.innerHTML = panelShell(
+      "What's happened since",
+      "Has anything changed since your original report?",
+      `
+      <div class="field">
+        <label class="q">Has the content reappeared or been reposted?</label>
+        ${yn("aContinued", state.aContinued, `<textarea id="aContinuedDetail" placeholder="Where, and how many times?">${state.aContinuedDetail}</textarea>`)}
+      </div>
+      <div class="field">
+        <label class="q">Are other people now reporting the same thing?</label>
+        ${yn("aOthersReporting", state.aOthersReporting, `<textarea id="aOthersDetail" placeholder="What have you seen?">${state.aOthersDetail}</textarea>`)}
+      </div>
+      `
+    );
+    wireYn("aContinued", v=>state.aContinued=v);
+    wireYn("aOthersReporting", v=>state.aOthersReporting=v);
+    const cd = document.getElementById("aContinuedDetail");
+    if(cd) cd.addEventListener("input", e=>state.aContinuedDetail=e.target.value);
+    const od = document.getElementById("aOthersDetail");
+    if(od) od.addEventListener("input", e=>state.aOthersDetail=e.target.value);
+  }
+
+  if(key==="areview"){
+    renderReview("Your appeal packet", "Copy this into your appeal, or download it and attach it. It carries the context the original decision didn't have.");
+    return;
+  }
+
+  document.getElementById("prevBtn").addEventListener("click", ()=>{ current--; render(); });
+  document.getElementById("nextBtn").addEventListener("click", ()=>{ if(current<currentSteps().length-1) current++; render(); });
+}
+
+function renderReview(title, sub){
+  const panel = document.getElementById("panel");
+  const text = buildPacket();
+  panel.innerHTML = `
+    <h2 class="step-title">${title}</h2>
+    <p class="step-sub">${sub}</p>
+    <div class="packet">
+      <div class="refstamp">REF-${refId()}</div>
+      <pre id="packetText">${escapeHtml(text)}</pre>
+    </div>
+    <div class="output-actions">
+      <button class="btn" id="copyBtn">Copy to clipboard</button>
+      <button class="btn ghost" id="downloadBtn">Download as .txt</button>
+      <span class="copied-msg" id="copiedMsg">Copied.</span>
+    </div>
+    <div class="nav-row">
+      <button class="btn ghost" id="prevBtn">&larr; Back</button>
+      <span></span>
+    </div>
+  `;
+  document.getElementById("copyBtn").addEventListener("click", ()=>{
+    navigator.clipboard.writeText(text).then(()=>{
+      const m = document.getElementById("copiedMsg");
+      m.classList.add("show");
+      setTimeout(()=>m.classList.remove("show"), 1800);
+    });
+  });
+  document.getElementById("downloadBtn").addEventListener("click", ()=>{
+    const blob = new Blob([text], {type:"text/plain"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = mode === "report" ? "evidence-packet.txt" : "appeal-packet.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+  document.getElementById("prevBtn").addEventListener("click", ()=>{ current--; render(); });
+}
+
+function escapeHtml(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+let _ref = null;
+function refId(){
+  if(!_ref) _ref = Math.random().toString(36).slice(2,8).toUpperCase();
+  return _ref;
+}
+
+function buildPacket(){
+  return mode === "report" ? buildReportPacket() : buildAppealPacket();
+}
+
+function buildReportPacket(){
+  const now = new Date();
+  const lines = [];
+  lines.push("EVIDENCE PACKET");
+  lines.push(`Reference: REF-${refId()}`);
+  lines.push(`Generated: ${now.toLocaleString()}`);
+  lines.push("");
+  lines.push("1. INCIDENT");
+  lines.push(`Platform: ${state.platform || "(not specified)"}`);
+  lines.push(`Link / location: ${state.link || "(not specified)"}`);
+  lines.push(`Observed: ${state.when || "(not specified)"}`);
+  lines.push("");
+  lines.push("2. TARGET");
+  lines.push(`Targeted: ${state.target || "(not specified)"}`);
+  if(state.targetDetail) lines.push(`Detail: ${state.targetDetail}`);
+  lines.push("");
+  lines.push("3. CONTENT TYPE");
+  lines.push(`Type(s): ${state.types.length? state.types.join(", ") : "(not specified)"}`);
+  if(state.describe) lines.push(`Description: ${state.describe}`);
+  lines.push("");
+  lines.push("4. PATTERN & COORDINATION");
+  lines.push(`Same account posted similar before: ${ynLabel(state.before)}`);
+  if(state.beforeDetail) lines.push(`  Detail: ${state.beforeDetail}`);
+  lines.push(`Other accounts posting similar content: ${ynLabel(state.others)}`);
+  if(state.othersDetail) lines.push(`  Detail: ${state.othersDetail}`);
+  lines.push("");
+  lines.push("5. CONTEXT NOTES");
+  lines.push(state.cultural || "(none provided)");
+  lines.push("");
+  lines.push("6. RELATED EVIDENCE");
+  lines.push(`Screenshot saved: ${ynLabel(state.screenshot)}`);
+  lines.push(`Related links:\n${state.relatedLinks || "(none provided)"}`);
+  lines.push(`Other accounts involved:\n${state.moreAccounts || "(none provided)"}`);
+  lines.push("");
+  lines.push("--- Prepared with Full Picture. Attach alongside your platform report. ---");
+  return lines.join("\n");
+}
+
+function buildAppealPacket(){
+  const now = new Date();
+  const lines = [];
+  lines.push("APPEAL PACKET");
+  lines.push(`Reference: REF-${refId()}`);
+  lines.push(`Generated: ${now.toLocaleString()}`);
+  lines.push("");
+  lines.push("1. ORIGINAL REPORT");
+  lines.push(`Platform: ${state.aPlatform || "(not specified)"}`);
+  lines.push(`Original content / link: ${state.aOriginalLink || "(not specified)"}`);
+  lines.push(`Reported on: ${state.aReportedWhen || "(not specified)"}`);
+  lines.push(`Platform reference number: ${state.aRefNumber || "(none given)"}`);
+  lines.push("");
+  lines.push("2. DECISION RECEIVED");
+  lines.push(`Outcome: ${state.aDecision || "(not specified)"}`);
+  if(state.aDecisionDetail) lines.push(`Reason given: ${state.aDecisionDetail}`);
+  lines.push("");
+  lines.push("3. GROUNDS FOR APPEAL");
+  lines.push(`Reason(s): ${state.aReasons.length ? state.aReasons.join(", ") : "(not specified)"}`);
+  if(state.aReasonDetail) lines.push(`Explanation: ${state.aReasonDetail}`);
+  lines.push("");
+  lines.push("4. CONTEXT NOT ORIGINALLY INCLUDED");
+  lines.push(state.aNewContext || "(none provided)");
+  if(state.aNewEvidence) lines.push(`Related evidence:\n${state.aNewEvidence}`);
+  lines.push("");
+  lines.push("5. WHAT'S HAPPENED SINCE");
+  lines.push(`Content reappeared or reposted: ${ynLabel(state.aContinued)}`);
+  if(state.aContinuedDetail) lines.push(`  Detail: ${state.aContinuedDetail}`);
+  lines.push(`Others reporting similar content: ${ynLabel(state.aOthersReporting)}`);
+  if(state.aOthersDetail) lines.push(`  Detail: ${state.aOthersDetail}`);
+  lines.push("");
+  lines.push("--- Prepared with Full Picture. Attach alongside your appeal. ---");
+  return lines.join("\n");
+}
+
+function ynLabel(v){
+  if(v===true) return "Yes";
+  if(v===false) return "No";
+  return "(not answered)";
+}
+
+document.getElementById("changeModeBtn").addEventListener("click", ()=>{
+  mode = null; current = 0; renderRoot();
+});
+
+renderRoot();
+</script>
+</body>
+</html>
